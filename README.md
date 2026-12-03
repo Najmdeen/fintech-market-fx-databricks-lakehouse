@@ -53,25 +53,15 @@ flowchart LR
 
 
 | Layer | Unity Catalog Table | Grain | Key Engineering Patterns | Verified Rows |
-
 | :--- | :--- | :--- | :--- | ---: |
-
 | **Bronze** | `bronze.fx_rates_raw` | 1 raw JSON payload / run | Immutable raw JSON landing in Unity Catalog Volume (`/Volumes/fintech_market/bronze/raw_api/`) + Delta table | 256 FX days |
-
 | **Bronze** | `bronze.crypto_markets_raw` | 1 market snapshot / run | Rate-limited REST ingestion with exponential backoff (`429`/`5xx`) | 5 assets |
-
 | **Bronze** | `bronze.crypto_history_raw` | 1 JSON payload / asset / run | 365-day historical prices, market caps, and 24h volumes | 5 × 366 pts |
-
 | **Silver** | `silver.crypto_assets` | 1 row per asset | `F.from_json` parsing, `DECIMAL(18,6)` / `DECIMAL(20,2)` casting, Delta `MERGE INTO` | 5 |
-
 | **Silver** | `silver.crypto_daily_prices` | 1 row per `(asset_id, price_date)` | `F.arrays_zip` + `F.explode`, intraday deduplication (`row_number() == 1`), `CLUSTER BY (asset_id, price_date)` | 1,825 |
-
 | **Silver** | `silver.fx_rates_daily` | 1 row per `(rate_date, target_currency)` | Continuous calendar spine + `F.last(..., ignorenulls=True)` LOCF forward-fill (**550 weekend/holiday rows filled**) | 1,825 |
-
 | **Gold** | `gold.fact_asset_daily_multicurrency` | 1 row per `(asset_id, price_date)` | Multi-currency conversion (`USD`, `CAD`, `EUR`, `GBP`), daily % return, 7d/30d moving averages, 7d/30d rolling volatility, 30d drawdown | 1,825 |
-
 | **Gold** | `gold.asset_risk_return_summary` | 1 row per asset | 365-day total return, annualized volatility (`stddev × √365`), return-to-risk ratio, max 30d drawdown, basket market-cap share | 5 |
-
 
 
 ## Automated Fail-Loud Data Quality Gates (`04_dq_checks`)
@@ -83,17 +73,11 @@ Every Workflow run executes 5 fail-loud PySpark assertions that raise a `Runtime
 
 
 | Gate | Validation Rule | Verified Result |
-
 | :--- | :--- | :--- |
-
 | `silver_crypto_unique_pk` | Zero duplicate `(asset_id, price_date)` keys in `silver.crypto_daily_prices` | `PASS` (1,825 total / 1,825 distinct) |
-
 | `silver_fx_zero_gaps` | Zero null or `<= 0` FX rates after LOCF weekend forward-fill | `PASS` (0 invalid rows) |
-
 | `gold_daily_reconciliation` | Exact `1:1` Silver-to-Gold row match & zero null CAD/EUR/GBP prices | `PASS` (1,825 = 1,825, 0 nulls) |
-
 | `gold_fx_conversion_accuracy` | Exact `DECIMAL` check: `ABS(price_cad - ROUND(price_usd * usd_to_cad, 4)) <= 0.01` | `PASS` (0 drift rows) |
-
 | `gold_basket_share_completeness` | All 5 assets present & market-cap shares sum to ~100% | `PASS` (5 assets, 99.99%) |
 
 
