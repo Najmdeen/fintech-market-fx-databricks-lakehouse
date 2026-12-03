@@ -31,7 +31,7 @@ flowchart LR
 
 
 ### Verified 4-Task Databricks Serverless Workflow (`1m 37s` End-to-End)
-!(images/workflow_dag.png)
+![images/workflow_dag.png](images/workflow_dag.png)
 
 
 
@@ -40,7 +40,7 @@ flowchart LR
 
 
 ### FinTech Multi-Currency & Risk Monitor Dashboard
-!images/fintech_dashboard.png
+![images/fintech_dashboard.png](images/fintech_dashboard.png)
 
 
 
